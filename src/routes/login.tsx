@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, HeartPulse, LoaderCircle } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db/client";
 
 export const Route = createFileRoute("/login")({
   head: () => ({

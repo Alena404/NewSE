@@ -54,10 +54,11 @@ export function Index() {
           <a href="#about">About</a>
           <a href="#services">Platform</a>
           <a href="#team">Care teams</a>
+          <a href="/login">Staff sign in</a>
         </nav>
 
-        <a className="landing-header-cta" href="#contact">
-          Get started <ArrowRight size={16} aria-hidden="true" />
+        <a className="landing-header-cta" href="/app">
+          Open workspace <ArrowRight size={16} aria-hidden="true" />
         </a>
       </header>
 

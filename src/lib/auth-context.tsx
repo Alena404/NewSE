@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
+import type { LocalSession } from "@/lib/local-db/auth";
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db/client";
 
 type AuthState = {
-  session: Session | null;
+  session: LocalSession | null;
   loading: boolean;
   error: string | null;
 };
@@ -12,7 +12,7 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<LocalSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

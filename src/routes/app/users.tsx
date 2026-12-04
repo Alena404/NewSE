@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Database } from "@/integrations/supabase/types";
 
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db/client";
 import { roleLabel, useAppAccess } from "@/routes/app";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
