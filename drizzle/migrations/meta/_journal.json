@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796387259263,
+      "tag": "0000_foundation_auth_patients_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796387357680,
+      "tag": "0001_clinical_pharmacy_billing_maternity_schema",
+      "breakpoints": true
+    }
+  ]
+}
