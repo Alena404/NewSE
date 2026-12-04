@@ -8,7 +8,7 @@ export default defineConfig({
   },
   vite: {
     server: {
-      allowedHosts: ["sb-1strefc9bdtw.vercel.run", ".vercel.run", ".v0.build"],
+      allowedHosts: ["sb-1strefc9bdtw.vercel.run"],
     },
   },
 });
