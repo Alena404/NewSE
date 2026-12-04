@@ -155,7 +155,7 @@
   }
 }
 
-.landing-page {
+:root {
   --landing-ink: oklch(0.19 0.035 165);
   --landing-muted: oklch(0.48 0.025 165);
   --landing-green: oklch(0.39 0.09 165);
@@ -163,6 +163,9 @@
   --landing-green-light: oklch(0.91 0.045 155);
   --landing-cream: oklch(0.986 0.009 105);
   --landing-line: oklch(0.91 0.018 145);
+}
+
+.landing-page {
   background: var(--landing-cream);
   color: var(--landing-ink);
   font-family: "Aptos", "Segoe UI", sans-serif;
