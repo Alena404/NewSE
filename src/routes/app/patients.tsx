@@ -12,7 +12,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Database } from "@/integrations/supabase/types";
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db/client";
 import { useAppAccess } from "@/routes/app";
 
 type Patient = Database["public"]["Tables"]["patients"]["Row"];

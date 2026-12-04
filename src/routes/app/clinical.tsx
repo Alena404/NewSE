@@ -3,7 +3,7 @@ import { Activity, ClipboardPlus, LoaderCircle, Stethoscope } from "lucide-react
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Database } from "@/integrations/supabase/types";
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db/client";
 import { useAppAccess } from "@/routes/app";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
