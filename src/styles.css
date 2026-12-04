@@ -2260,6 +2260,81 @@
   margin: 0;
 }
 
+.staff-heading-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.staff-create-panel,
+.staff-credentials {
+  background: oklch(0.997 0.003 110);
+  border: 1px solid var(--landing-line);
+  border-radius: 14px;
+  display: grid;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding: 20px;
+}
+
+.staff-create-panel h2,
+.staff-credentials h2 {
+  color: var(--landing-ink);
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.staff-create-panel p,
+.staff-credentials p {
+  color: var(--landing-muted);
+  font-size: 10px;
+  margin: 5px 0 0;
+}
+
+.staff-password-row {
+  display: flex;
+  gap: 8px;
+}
+
+.staff-password-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.staff-credentials {
+  background: oklch(0.94 0.035 155);
+  border-color: oklch(0.88 0.042 155);
+}
+
+.staff-credentials-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.staff-credentials-list div {
+  display: grid;
+  gap: 4px;
+}
+
+.staff-credentials-list dt {
+  color: var(--landing-muted);
+  font-size: 10px;
+}
+
+.staff-credentials-list dd {
+  color: var(--landing-ink);
+  font-size: 13px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.staff-credentials .app-button {
+  justify-self: start;
+}
+
 .staff-panel {
   background: oklch(0.997 0.003 110);
   border: 1px solid var(--landing-line);

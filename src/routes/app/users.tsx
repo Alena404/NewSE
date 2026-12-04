@@ -1,16 +1,45 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, LoaderCircle, Search, ShieldCheck, UserRound, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  KeyRound,
+  LoaderCircle,
+  Search,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Database } from "@/integrations/supabase/types";
 
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/local-db/client";
+import {
+  createStaffAccount,
+  generateTemporaryPassword,
+} from "@/lib/local-db/staff";
 import { roleLabel, useAppAccess } from "@/routes/app";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Role = Database["public"]["Tables"]["roles"]["Row"];
 type UserRole = Database["public"]["Tables"]["user_roles"]["Row"];
+
+type NewStaffForm = {
+  fullName: string;
+  email: string;
+  department: string;
+  role: AppRole | "";
+  password: string;
+};
+
+const EMPTY_STAFF_FORM: NewStaffForm = {
+  fullName: "",
+  email: "",
+  department: "",
+  role: "",
+  password: "",
+};
 
 export const Route = createFileRoute("/app/users")({
   component: StaffAccessPage,
@@ -28,17 +57,28 @@ function StaffAccessPage() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newStaff, setNewStaff] = useState<NewStaffForm>(EMPTY_STAFF_FORM);
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
 
   async function loadStaff() {
     setLoading(true);
     setError(null);
     const [profileResult, roleResult, availableRoleResult] = await Promise.all([
-      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+      supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false }),
       supabase.from("user_roles").select("*"),
       supabase.from("roles").select("*").order("name"),
     ]);
 
-    const failure = profileResult.error ?? roleResult.error ?? availableRoleResult.error;
+    const failure =
+      profileResult.error ?? roleResult.error ?? availableRoleResult.error;
     if (failure) {
       setError(failure.message);
       setLoading(false);
@@ -60,14 +100,59 @@ function StaffAccessPage() {
     const normalized = search.trim().toLowerCase();
     if (!normalized) return profiles;
     return profiles.filter((profile) =>
-      [profile.full_name, profile.email, profile.department, profile.phone].some((value) =>
-        value?.toLowerCase().includes(normalized),
-      ),
+      [
+        profile.full_name,
+        profile.email,
+        profile.department,
+        profile.phone,
+      ].some((value) => value?.toLowerCase().includes(normalized)),
     );
   }, [profiles, search]);
 
   function rolesFor(userId: string) {
     return userRoles.filter((userRole) => userRole.user_id === userId);
+  }
+
+  function updateNewStaff<K extends keyof NewStaffForm>(
+    field: K,
+    value: NewStaffForm[K],
+  ) {
+    setNewStaff((current) => ({ ...current, [field]: value }));
+  }
+
+  async function handleCreateStaff(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const role = newStaff.role;
+    if (!session || !role) return;
+
+    setCreating(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const account = await createStaffAccount({
+        fullName: newStaff.fullName,
+        email: newStaff.email,
+        department: newStaff.department,
+        role,
+        password: newStaff.password,
+        createdBy: session.user.id,
+      });
+      setCreatedCredentials({
+        email: account.email,
+        password: newStaff.password,
+      });
+      setNewStaff(EMPTY_STAFF_FORM);
+      setShowCreateForm(false);
+      await loadStaff();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "The staff account could not be created.",
+      );
+    } finally {
+      setCreating(false);
+    }
   }
 
   async function toggleRole(userId: string, role: AppRole, assigned: boolean) {
@@ -77,7 +162,11 @@ function StaffAccessPage() {
     setNotice(null);
 
     const result = assigned
-      ? await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role)
+      ? await supabase
+          .from("user_roles")
+          .delete()
+          .eq("user_id", userId)
+          .eq("role", role)
       : await supabase.from("user_roles").insert({
           user_id: userId,
           role,
@@ -89,7 +178,9 @@ function StaffAccessPage() {
       setError(result.error.message);
       return;
     }
-    setNotice(`${roleLabel(role)} ${assigned ? "removed from" : "assigned to"} staff account.`);
+    setNotice(
+      `${roleLabel(role)} ${assigned ? "removed from" : "assigned to"} staff account.`,
+    );
     await loadStaff();
   }
 
@@ -138,20 +229,181 @@ function StaffAccessPage() {
         <div>
           <p className="workspace-eyebrow">MODULE 01 · ADMINISTRATION</p>
           <h1>Staff access</h1>
-          <p>Manage clinic roles and account access for existing staff profiles.</p>
+          <p>
+            Manage clinic roles and account access for existing staff profiles.
+          </p>
         </div>
-        <span className="staff-access-count">
-          <UserRound size={16} /> {profiles.length} staff profiles
-        </span>
+        <div className="staff-heading-actions">
+          <span className="staff-access-count">
+            <UserRound size={16} /> {profiles.length} staff profiles
+          </span>
+          <button
+            className="app-button app-button-primary"
+            onClick={() => setShowCreateForm((open) => !open)}
+            type="button"
+          >
+            <UserPlus size={16} /> Add staff account
+          </button>
+        </div>
       </div>
 
       <div className="staff-security-note">
         <ShieldCheck size={18} />
         <p>
-          Only a Super Administrator can change staff roles or access status. New accounts must
-          first be provisioned by a trusted administrator in Supabase Auth.
+          Only a Super Administrator can add staff accounts, assign roles, or
+          change access status. Accounts are stored in this browser, and
+          passwords are kept only as hashes.
         </p>
       </div>
+
+      {createdCredentials && (
+        <section
+          className="staff-credentials"
+          role="status"
+          aria-labelledby="staff-credentials-heading"
+        >
+          <div>
+            <h2 id="staff-credentials-heading">Account created</h2>
+            <p>
+              Share these sign-in details with the staff member. The password is
+              shown only once.
+            </p>
+          </div>
+          <dl className="staff-credentials-list">
+            <div>
+              <dt>Work email</dt>
+              <dd>{createdCredentials.email}</dd>
+            </div>
+            <div>
+              <dt>Temporary password</dt>
+              <dd>{createdCredentials.password}</dd>
+            </div>
+          </dl>
+          <button
+            className="app-button app-button-muted"
+            onClick={() => setCreatedCredentials(null)}
+            type="button"
+          >
+            Dismiss
+          </button>
+        </section>
+      )}
+
+      {showCreateForm && (
+        <section
+          className="staff-create-panel"
+          aria-labelledby="create-staff-heading"
+        >
+          <div>
+            <h2 id="create-staff-heading">New staff account</h2>
+            <p>
+              Choose a role and a temporary password, then share the details
+              securely.
+            </p>
+          </div>
+          <form className="patient-form" onSubmit={handleCreateStaff}>
+            <div className="patient-form-grid">
+              <label>
+                Full name
+                <input
+                  autoComplete="off"
+                  onChange={(event) =>
+                    updateNewStaff("fullName", event.target.value)
+                  }
+                  required
+                  value={newStaff.fullName}
+                />
+              </label>
+              <label>
+                Work email
+                <input
+                  autoComplete="off"
+                  onChange={(event) =>
+                    updateNewStaff("email", event.target.value)
+                  }
+                  required
+                  type="email"
+                  value={newStaff.email}
+                />
+              </label>
+              <label>
+                Department
+                <input
+                  autoComplete="off"
+                  onChange={(event) =>
+                    updateNewStaff("department", event.target.value)
+                  }
+                  value={newStaff.department}
+                />
+              </label>
+              <label>
+                Role
+                <select
+                  onChange={(event) =>
+                    updateNewStaff("role", event.target.value as AppRole)
+                  }
+                  required
+                  value={newStaff.role}
+                >
+                  <option value="" disabled>
+                    Select role
+                  </option>
+                  {availableRoles.map((role) => (
+                    <option key={role.code} value={role.code}>
+                      {role.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="patient-form-wide">
+                <label htmlFor="new-staff-password">Temporary password</label>
+                <div className="staff-password-row">
+                  <input
+                    autoComplete="new-password"
+                    id="new-staff-password"
+                    minLength={8}
+                    onChange={(event) =>
+                      updateNewStaff("password", event.target.value)
+                    }
+                    required
+                    value={newStaff.password}
+                  />
+                  <button
+                    className="app-button app-button-muted"
+                    onClick={() =>
+                      updateNewStaff("password", generateTemporaryPassword())
+                    }
+                    type="button"
+                  >
+                    <KeyRound size={15} /> Generate
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="patient-form-actions">
+              <button
+                className="app-button app-button-muted"
+                onClick={() => setShowCreateForm(false)}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="app-button app-button-primary"
+                disabled={creating || !newStaff.role}
+                type="submit"
+              >
+                {creating ? (
+                  <LoaderCircle className="auth-spinner" size={16} />
+                ) : (
+                  <UserPlus size={16} />
+                )}
+                Create account
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
       {error && (
         <p className="workspace-error" role="alert">
@@ -183,7 +435,8 @@ function StaffAccessPage() {
 
         {loading ? (
           <div className="staff-empty">
-            <LoaderCircle className="auth-spinner" size={20} /> Loading staff accounts…
+            <LoaderCircle className="auth-spinner" size={20} /> Loading staff
+            accounts…
           </div>
         ) : filteredProfiles.length === 0 ? (
           <div className="staff-empty">
@@ -200,12 +453,18 @@ function StaffAccessPage() {
                 <article className="staff-row" key={profile.id}>
                   <div className="staff-person">
                     <span className="staff-avatar">
-                      {(profile.full_name || profile.email || "S").slice(0, 1).toUpperCase()}
+                      {(profile.full_name || profile.email || "S")
+                        .slice(0, 1)
+                        .toUpperCase()}
                     </span>
                     <span className="staff-person-copy">
-                      <strong>{profile.full_name || "Name not provided"}</strong>
+                      <strong>
+                        {profile.full_name || "Name not provided"}
+                      </strong>
                       <small>{profile.email || "No email on profile"}</small>
-                      <small>{profile.department || "Department not set"}</small>
+                      <small>
+                        {profile.department || "Department not set"}
+                      </small>
                     </span>
                   </div>
                   <div className="staff-roles">
@@ -234,7 +493,10 @@ function StaffAccessPage() {
                     )}
                   </div>
                   <div className="staff-row-actions">
-                    <label className="staff-role-select-label" htmlFor={`role-${profile.id}`}>
+                    <label
+                      className="staff-role-select-label"
+                      htmlFor={`role-${profile.id}`}
+                    >
                       Assign role
                     </label>
                     <select
@@ -245,7 +507,10 @@ function StaffAccessPage() {
                         const nextRole = availableRoles.find(
                           (candidate) => candidate.code === event.target.value,
                         )?.code;
-                        if (nextRole && !profileRoles.some((entry) => entry.role === nextRole)) {
+                        if (
+                          nextRole &&
+                          !profileRoles.some((entry) => entry.role === nextRole)
+                        ) {
                           void toggleRole(profile.id, nextRole, false);
                         }
                       }}
@@ -256,7 +521,9 @@ function StaffAccessPage() {
                       </option>
                       {availableRoles.map((role) => (
                         <option
-                          disabled={profileRoles.some((entry) => entry.role === role.code)}
+                          disabled={profileRoles.some(
+                            (entry) => entry.role === role.code,
+                          )}
                           key={role.code}
                           value={role.code}
                         >
@@ -266,7 +533,9 @@ function StaffAccessPage() {
                     </select>
                     <button
                       className={`staff-status-button${profile.is_active ? " staff-status-active" : " staff-status-inactive"}`}
-                      disabled={busyKey !== null || (isSelf && profile.is_active)}
+                      disabled={
+                        busyKey !== null || (isSelf && profile.is_active)
+                      }
                       onClick={() => toggleAccount(profile)}
                       type="button"
                     >
