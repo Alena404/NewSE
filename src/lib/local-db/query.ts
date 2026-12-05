@@ -1,5 +1,6 @@
 import type { Database } from "@/integrations/supabase/types";
 import { getCurrentUserId } from "./auth";
+import { enqueueWrites, type OutboxDraft } from "../offline/outbox";
 import { recordRowAudit, withAuditChange } from "./audit";
 import {
   applyInsertRules,
@@ -235,7 +236,10 @@ async function executeQuery(state: QueryState): Promise<LocalResult<unknown>> {
     };
     const outcome = run(db, state, ctx);
 
-    if (outcome.changes.length > 0) saveDatabase(db, outcome.changes);
+    if (outcome.changes.length > 0) {
+    saveDatabase(db, outcome.changes);
+    enqueueWrites(outboxDrafts(state, outcome.rows, ctx.userId));
+  }
 
     // Shaping runs after the write so a `.single()` mismatch still reports the change that happened.
     return {
@@ -256,7 +260,20 @@ async function executeQuery(state: QueryState): Promise<LocalResult<unknown>> {
   }
 }
 
-function run(db: LocalDatabase, state: QueryState, ctx: RuleContext): Outcome {
+function outboxDrafts(state: QueryState, rows: Row[], userId: string | null): OutboxDraft[] {
+    const kind = state.mutation?.kind;
+    if (kind !== "insert" && kind !== "update" && kind !== "delete") return [];
+    const operation = kind === "insert" ? "INSERT" : kind === "update" ? "UPDATE" : "DELETE";
+    return rows.map((row) => ({
+      operation,
+      table_name: state.table,
+      record_id: typeof row["id"] === "string" ? row["id"] : null,
+      payload: { ...row },
+      user_id: userId,
+    }));
+  }
+
+  function run(db: LocalDatabase, state: QueryState, ctx: RuleContext): Outcome {
   const { table, mutation } = state;
   const rows = (db.tables[table] ??= []);
   const matches = (row: Row) =>

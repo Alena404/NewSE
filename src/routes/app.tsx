@@ -19,6 +19,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/local-db/client";
+import { OfflineStatus } from "@/components/offline/offline-status";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -225,7 +226,7 @@ export function AppLayout() {
             <strong>Clinic workspace</strong>
           </div>
           <div className="app-topbar-profile">
-            <span className="app-online-dot" />
+            <OfflineStatus />
             <span>{profile.department || (roles[0] ? formatRole(roles[0]) : "Staff")}</span>
           </div>
         </header>

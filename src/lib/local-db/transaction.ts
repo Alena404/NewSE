@@ -1,5 +1,6 @@
 import type { Database } from "@/integrations/supabase/types";
 import { getCurrentUserId } from "./auth";
+import { enqueueWrites, type OutboxDraft } from "../offline/outbox";
 import { recordRowAudit, withAuditChange } from "./audit";
 import {
   applyInsertRules,
@@ -23,6 +24,7 @@ type AppRole = Database["public"]["Enums"]["app_role"];
 // the whole unit of work completes, so a thrown error leaves every table unchanged.
 export class Transaction {
   private readonly changes: TableChange[] = [];
+  private readonly drafts: OutboxDraft[] = [];
 
   constructor(
     readonly db: LocalDatabase,
@@ -68,6 +70,7 @@ export class Transaction {
     this.rows(table).push(row);
     recordRowAudit(this.db, table, "INSERT", null, row, this.userId, this.now);
     this.changes.push(...withAuditChange(table, [{ table, eventType: "INSERT" }]));
+    this.drafts.push(this.outboxDraft("INSERT", table, row));
     return row;
   }
 
@@ -78,11 +81,26 @@ export class Transaction {
     Object.assign(target, after);
     recordRowAudit(this.db, table, "UPDATE", before, target, this.userId, this.now);
     this.changes.push(...withAuditChange(table, [{ table, eventType: "UPDATE" }]));
+    this.drafts.push(this.outboxDraft("UPDATE", table, target));
     return target;
   }
 
   commit(): void {
     if (this.changes.length > 0) saveDatabase(this.db, this.changes);
+  }
+
+  pendingWrites(): OutboxDraft[] {
+    return this.drafts;
+  }
+
+  private outboxDraft(operation: OutboxDraft["operation"], table: TableName, row: Row): OutboxDraft {
+    return {
+      operation,
+      table_name: table,
+      record_id: typeof row["id"] === "string" ? row["id"] : null,
+      payload: { ...row },
+      user_id: this.userId,
+    };
   }
 }
 
@@ -95,5 +113,6 @@ export async function runTransaction<T>(work: (tx: Transaction) => T): Promise<T
   });
   const result = work(tx);
   tx.commit();
+  enqueueWrites(tx.pendingWrites());
   return result;
 }

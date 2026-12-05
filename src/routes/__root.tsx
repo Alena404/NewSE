@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { AuthProvider } from "../lib/auth-context";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { ServiceWorkerRegistration } from "../components/offline/service-worker-registration";
 
 function NotFoundComponent() {
   return (
@@ -87,6 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Thoughtful tools for the work behind every clinic visit.",
       },
       { name: "author", content: "Brightward Clinic Flow" },
+      { name: "theme-color", content: "#1e2433" },
       { property: "og:title", content: "Brightward Clinic Flow" },
       {
         property: "og:description",
@@ -101,6 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -131,6 +134,7 @@ function RootComponent() {
       <AuthProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
+        <ServiceWorkerRegistration />
       </AuthProvider>
     </QueryClientProvider>
   );
