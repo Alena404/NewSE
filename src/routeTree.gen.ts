@@ -18,6 +18,7 @@ import { Route as AppClinicalRouteImport } from './routes/app/clinical'
 import { Route as AppLaboratoryRouteImport } from './routes/app/laboratory'
 import { Route as AppPatientsRouteImport } from './routes/app/patients'
 import { Route as AppPharmacyRouteImport } from './routes/app/pharmacy'
+import { Route as AppReportsRouteImport } from './routes/app/reports'
 import { Route as AppUsersRouteImport } from './routes/app/users'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,6 +66,11 @@ const AppPharmacyRoute = AppPharmacyRouteImport.update({
   path: '/pharmacy',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReportsRoute = AppReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUsersRoute = AppUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/app/laboratory': typeof AppLaboratoryRoute
   '/app/patients': typeof AppPatientsRoute
   '/app/pharmacy': typeof AppPharmacyRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/users': typeof AppUsersRoute
   '/app/': typeof AppIndexRoute
 }
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/app/laboratory': typeof AppLaboratoryRoute
   '/app/patients': typeof AppPatientsRoute
   '/app/pharmacy': typeof AppPharmacyRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/users': typeof AppUsersRoute
   '/app': typeof AppIndexRoute
 }
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/app/laboratory': typeof AppLaboratoryRoute
   '/app/patients': typeof AppPatientsRoute
   '/app/pharmacy': typeof AppPharmacyRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/users': typeof AppUsersRoute
   '/app/': typeof AppIndexRoute
 }
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/app/laboratory'
     | '/app/patients'
     | '/app/pharmacy'
+    | '/app/reports'
     | '/app/users'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | '/app/laboratory'
     | '/app/patients'
     | '/app/pharmacy'
+    | '/app/reports'
     | '/app/users'
     | '/app'
   id:
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/app/laboratory'
     | '/app/patients'
     | '/app/pharmacy'
+    | '/app/reports'
     | '/app/users'
     | '/app/'
   fileRoutesById: FileRoutesById
@@ -216,6 +228,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPharmacyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/reports': {
+      id: '/app/reports'
+      path: '/reports'
+      fullPath: '/app/reports'
+      preLoaderRoute: typeof AppReportsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/users': {
       id: '/app/users'
       path: '/users'
@@ -232,6 +251,7 @@ interface AppRouteChildren {
   AppLaboratoryRoute: typeof AppLaboratoryRoute
   AppPatientsRoute: typeof AppPatientsRoute
   AppPharmacyRoute: typeof AppPharmacyRoute
+  AppReportsRoute: typeof AppReportsRoute
   AppUsersRoute: typeof AppUsersRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -242,6 +262,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLaboratoryRoute: AppLaboratoryRoute,
   AppPatientsRoute: AppPatientsRoute,
   AppPharmacyRoute: AppPharmacyRoute,
+  AppReportsRoute: AppReportsRoute,
   AppUsersRoute: AppUsersRoute,
   AppIndexRoute: AppIndexRoute,
 }
