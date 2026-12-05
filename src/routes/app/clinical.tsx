@@ -3,6 +3,8 @@ import { Activity, ClipboardPlus, LoaderCircle, Stethoscope } from "lucide-react
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Database } from "@/integrations/supabase/types";
 
+import { ClinicalLaboratorySection } from "@/components/clinical/clinical-laboratory-section";
+import { ClinicalPrescriptionSection } from "@/components/clinical/clinical-prescription-section";
 import { supabase } from "@/lib/local-db/client";
 import { useAppAccess } from "@/routes/app";
 
@@ -922,6 +924,21 @@ function ClinicalPage() {
                       </>
                     )}
                   </section>
+                  {consultation && (
+                    <>
+                      <ClinicalLaboratorySection
+                        canRequest={canWriteConsultation}
+                        consultationId={consultation.id}
+                        patientId={selectedItem.patient.id}
+                        visitId={selectedItem.visit.id}
+                      />
+                      <ClinicalPrescriptionSection
+                        canPrescribe={canWriteConsultation}
+                        consultationId={consultation.id}
+                        patientId={selectedItem.patient.id}
+                      />
+                    </>
+                  )}
                 </>
               )}
             </>

@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, HeartPulse, LoaderCircle } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/lib/auth-context";
+import { consumeSessionExpiredNotice } from "@/lib/local-db/auth";
 import { supabase } from "@/lib/local-db/client";
 
 export const Route = createFileRoute("/login")({
@@ -28,6 +29,12 @@ function LoginPage() {
     if (session) void navigate({ to: "/app" });
   }, [session, navigate]);
 
+  useEffect(() => {
+    if (consumeSessionExpiredNotice()) {
+      setNotice("Your session expired for security. Sign in again to continue.");
+    }
+  }, []);
+
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -51,7 +58,7 @@ function LoginPage() {
 
   async function handlePasswordReset() {
     if (!email.trim()) {
-      setError("Enter your email address first so we can send a reset link.");
+      setError("Enter your work email first so we can send the reset request.");
       return;
     }
     setBusy(true);
@@ -65,7 +72,9 @@ function LoginPage() {
       setError(resetError.message);
       return;
     }
-    setNotice("If an account exists for that email, a password reset link is on its way.");
+    setNotice(
+      "Your reset request was sent to your clinic administrator, who will issue a temporary password.",
+    );
   }
 
   if (authLoading || session) {

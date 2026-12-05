@@ -155,7 +155,7 @@
   }
 }
 
-.landing-page {
+:root {
   --landing-ink: oklch(0.19 0.035 165);
   --landing-muted: oklch(0.48 0.025 165);
   --landing-green: oklch(0.39 0.09 165);
@@ -163,6 +163,9 @@
   --landing-green-light: oklch(0.91 0.045 155);
   --landing-cream: oklch(0.986 0.009 105);
   --landing-line: oklch(0.91 0.018 145);
+}
+
+.landing-page {
   background: var(--landing-cream);
   color: var(--landing-ink);
   font-family: "Aptos", "Segoe UI", sans-serif;
@@ -2257,6 +2260,81 @@
   margin: 0;
 }
 
+.staff-heading-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.staff-create-panel,
+.staff-credentials {
+  background: oklch(0.997 0.003 110);
+  border: 1px solid var(--landing-line);
+  border-radius: 14px;
+  display: grid;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding: 20px;
+}
+
+.staff-create-panel h2,
+.staff-credentials h2 {
+  color: var(--landing-ink);
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.staff-create-panel p,
+.staff-credentials p {
+  color: var(--landing-muted);
+  font-size: 10px;
+  margin: 5px 0 0;
+}
+
+.staff-password-row {
+  display: flex;
+  gap: 8px;
+}
+
+.staff-password-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.staff-credentials {
+  background: oklch(0.94 0.035 155);
+  border-color: oklch(0.88 0.042 155);
+}
+
+.staff-credentials-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.staff-credentials-list div {
+  display: grid;
+  gap: 4px;
+}
+
+.staff-credentials-list dt {
+  color: var(--landing-muted);
+  font-size: 10px;
+}
+
+.staff-credentials-list dd {
+  color: var(--landing-ink);
+  font-size: 13px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.staff-credentials .app-button {
+  justify-self: start;
+}
+
 .staff-panel {
   background: oklch(0.997 0.003 110);
   border: 1px solid var(--landing-line);
@@ -3516,6 +3594,323 @@
   display: grid;
   gap: 14px;
   min-width: 0;
+}
+
+.module-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.module-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.module-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.module-tab-active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.module-tab span {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: oklch(1 0 0 / 18%);
+  font-size: 0.75rem;
+}
+
+.workspace-success {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: oklch(0.95 0.04 155);
+  color: oklch(0.36 0.08 160);
+  font-size: 0.875rem;
+}
+
+.lab-request-list,
+.lab-patient-list,
+.dispense-list,
+.dispense-items,
+.prescription-list,
+.stock-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-request,
+.dispense-prescription,
+.stock-medicine,
+.prescription-record,
+.lab-patient-item {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.lab-request-header,
+.prescription-record-header,
+.dispense-item,
+.lab-patient-item > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lab-request-header > div:first-child,
+.dispense-item > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lab-request-header span,
+.dispense-item span,
+.lab-request-meta,
+.stock-totals {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.lab-request-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-status,
+.stock-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lab-status-in_progress,
+.prescription-status-pending {
+  background: oklch(0.95 0.05 230);
+  color: oklch(0.4 0.09 240);
+}
+
+.lab-status-awaiting_approval {
+  background: oklch(0.95 0.06 80);
+  color: oklch(0.47 0.12 65);
+}
+
+.lab-status-completed,
+.prescription-status-dispensed,
+.prescription-status-completed {
+  background: oklch(0.94 0.035 150);
+  color: oklch(0.4 0.085 160);
+}
+
+.stock-status-ok {
+  background: oklch(0.94 0.035 150);
+  color: oklch(0.4 0.085 160);
+}
+
+.stock-status-low,
+.stock-status-expiring {
+  background: oklch(0.95 0.06 80);
+  color: oklch(0.47 0.12 65);
+}
+
+.stock-status-expired {
+  background: oklch(0.95 0.045 25);
+  color: oklch(0.48 0.12 25);
+}
+
+.lab-request-notes {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.lab-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lab-results-table,
+.stock-batch-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.lab-results-table th,
+.lab-results-table td,
+.stock-batch-table th,
+.stock-batch-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lab-results-table th,
+.stock-batch-table th {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.lab-value-abnormal,
+.stock-warning {
+  color: oklch(0.48 0.12 25);
+  font-weight: 600;
+}
+
+.lab-result-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+.lab-result-grid,
+.medicine-pack-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.lab-result-grid label,
+.dispense-form label,
+.medicine-pack-row label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.lab-result-wide {
+  grid-column: 1 / -1;
+}
+
+.lab-result-check {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.lab-patient-item {
+  padding: 10px 12px;
+}
+
+.lab-approved-result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.prescription-line {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.prescription-line legend {
+  padding: 0 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.prescription-record ul,
+.dispense-item ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+}
+
+.dispense-form {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+
+.dispense-form input {
+  width: 96px;
+}
+
+.stock-alerts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.stock-alert-warning {
+  background: oklch(0.95 0.06 80);
+  color: oklch(0.47 0.12 65);
+}
+
+.stock-alert-danger {
+  background: oklch(0.95 0.045 25);
+  color: oklch(0.48 0.12 25);
+}
+
+.stock-totals {
+  margin: 0;
+}
+
+.stock-batch-table {
+  display: block;
+  overflow-x: auto;
 }
 
 .clinical-record-empty,

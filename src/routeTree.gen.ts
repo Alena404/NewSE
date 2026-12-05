@@ -15,7 +15,9 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAppointmentsRouteImport } from './routes/app/appointments'
 import { Route as AppClinicalRouteImport } from './routes/app/clinical'
+import { Route as AppLaboratoryRouteImport } from './routes/app/laboratory'
 import { Route as AppPatientsRouteImport } from './routes/app/patients'
+import { Route as AppPharmacyRouteImport } from './routes/app/pharmacy'
 import { Route as AppUsersRouteImport } from './routes/app/users'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,9 +50,19 @@ const AppClinicalRoute = AppClinicalRouteImport.update({
   path: '/clinical',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLaboratoryRoute = AppLaboratoryRouteImport.update({
+  id: '/laboratory',
+  path: '/laboratory',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPatientsRoute = AppPatientsRouteImport.update({
   id: '/patients',
   path: '/patients',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPharmacyRoute = AppPharmacyRouteImport.update({
+  id: '/pharmacy',
+  path: '/pharmacy',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUsersRoute = AppUsersRouteImport.update({
@@ -65,7 +77,9 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/app/appointments': typeof AppAppointmentsRoute
   '/app/clinical': typeof AppClinicalRoute
+  '/app/laboratory': typeof AppLaboratoryRoute
   '/app/patients': typeof AppPatientsRoute
+  '/app/pharmacy': typeof AppPharmacyRoute
   '/app/users': typeof AppUsersRoute
   '/app/': typeof AppIndexRoute
 }
@@ -74,7 +88,9 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/app/appointments': typeof AppAppointmentsRoute
   '/app/clinical': typeof AppClinicalRoute
+  '/app/laboratory': typeof AppLaboratoryRoute
   '/app/patients': typeof AppPatientsRoute
+  '/app/pharmacy': typeof AppPharmacyRoute
   '/app/users': typeof AppUsersRoute
   '/app': typeof AppIndexRoute
 }
@@ -85,7 +101,9 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/app/appointments': typeof AppAppointmentsRoute
   '/app/clinical': typeof AppClinicalRoute
+  '/app/laboratory': typeof AppLaboratoryRoute
   '/app/patients': typeof AppPatientsRoute
+  '/app/pharmacy': typeof AppPharmacyRoute
   '/app/users': typeof AppUsersRoute
   '/app/': typeof AppIndexRoute
 }
@@ -97,7 +115,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/appointments'
     | '/app/clinical'
+    | '/app/laboratory'
     | '/app/patients'
+    | '/app/pharmacy'
     | '/app/users'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
@@ -106,7 +126,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/appointments'
     | '/app/clinical'
+    | '/app/laboratory'
     | '/app/patients'
+    | '/app/pharmacy'
     | '/app/users'
     | '/app'
   id:
@@ -116,7 +138,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/appointments'
     | '/app/clinical'
+    | '/app/laboratory'
     | '/app/patients'
+    | '/app/pharmacy'
     | '/app/users'
     | '/app/'
   fileRoutesById: FileRoutesById
@@ -171,11 +195,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppClinicalRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/laboratory': {
+      id: '/app/laboratory'
+      path: '/laboratory'
+      fullPath: '/app/laboratory'
+      preLoaderRoute: typeof AppLaboratoryRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/patients': {
       id: '/app/patients'
       path: '/patients'
       fullPath: '/app/patients'
       preLoaderRoute: typeof AppPatientsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/pharmacy': {
+      id: '/app/pharmacy'
+      path: '/pharmacy'
+      fullPath: '/app/pharmacy'
+      preLoaderRoute: typeof AppPharmacyRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/users': {
@@ -191,7 +229,9 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAppointmentsRoute: typeof AppAppointmentsRoute
   AppClinicalRoute: typeof AppClinicalRoute
+  AppLaboratoryRoute: typeof AppLaboratoryRoute
   AppPatientsRoute: typeof AppPatientsRoute
+  AppPharmacyRoute: typeof AppPharmacyRoute
   AppUsersRoute: typeof AppUsersRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -199,7 +239,9 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAppointmentsRoute: AppAppointmentsRoute,
   AppClinicalRoute: AppClinicalRoute,
+  AppLaboratoryRoute: AppLaboratoryRoute,
   AppPatientsRoute: AppPatientsRoute,
+  AppPharmacyRoute: AppPharmacyRoute,
   AppUsersRoute: AppUsersRoute,
   AppIndexRoute: AppIndexRoute,
 }

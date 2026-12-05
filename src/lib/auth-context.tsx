@@ -1,5 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { LocalSession } from "@/lib/local-db/auth";
+import {
+  enforceSessionPolicy,
+  recordSessionActivity,
+  type LocalSession,
+} from "@/lib/local-db/auth";
 
 import { supabase } from "@/lib/local-db/client";
 
@@ -39,6 +43,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    const handleActivity = () => recordSessionActivity();
+    const activityEvents = ["pointerdown", "keydown", "scroll"] as const;
+    for (const eventName of activityEvents) {
+      window.addEventListener(eventName, handleActivity, { passive: true });
+    }
+    const expiryCheck = window.setInterval(() => {
+      enforceSessionPolicy();
+    }, 30_000);
+    return () => {
+      for (const eventName of activityEvents) {
+        window.removeEventListener(eventName, handleActivity);
+      }
+      window.clearInterval(expiryCheck);
+    };
+  }, [session]);
 
   return (
     <AuthContext.Provider value={{ session, loading, error }}>{children}</AuthContext.Provider>

@@ -5,6 +5,7 @@ import {
   Check,
   Clock3,
   LoaderCircle,
+  Monitor,
   Plus,
   Search,
   Users,
@@ -14,6 +15,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Database } from "@/integrations/supabase/types";
 
 import { supabase } from "@/lib/local-db/client";
+import { queueTurnAlerts } from "@/lib/local-db/notifications";
 import { useAppAccess } from "@/routes/app";
 
 type Appointment = Database["public"]["Tables"]["appointments"]["Row"];
@@ -81,6 +83,7 @@ function AppointmentsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [walkInOpen, setWalkInOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
   const [walkInForm, setWalkInForm] = useState<WalkInForm>({
     patient_id: "",
     department: "general",
@@ -442,6 +445,18 @@ function AppointmentsPage() {
       }
     }
 
+    if (nextStatus === "in_consultation") {
+      const alertError = await queueTurnAlerts({
+        department: entry.department,
+        queueDate: entry.queue_date,
+      });
+      if (alertError) {
+        setError(
+          `Patient called, but the turn alert could not be queued: ${alertError.message}`,
+        );
+      }
+    }
+
     setBusyId(null);
     setNotice(`Queue ${entry.queue_number} moved to ${formatStatus(nextStatus)}.`);
     await loadSchedule();
@@ -484,6 +499,11 @@ function AppointmentsPage() {
     await loadSchedule();
   }
 
+  const servingEntries = activeQueue.filter((entry) => entry.status === "in_consultation");
+  const upcomingEntries = activeQueue
+    .filter((entry) => entry.status !== "in_consultation")
+    .slice(0, 6);
+
   return (
     <div className="workspace-page">
       <div className="workspace-page-heading">
@@ -508,6 +528,69 @@ function AppointmentsPage() {
         <p className="workspace-success" role="status">
           {notice}
         </p>
+      )}
+
+      {boardOpen && (
+        <section
+          aria-labelledby="reception-board-title"
+          aria-live="polite"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex flex-col gap-8 overflow-y-auto bg-background p-6 text-foreground md:p-10"
+          role="dialog"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-4xl font-semibold" id="reception-board-title">
+              Now serving
+            </h2>
+            <button
+              aria-label="Close reception board"
+              className="patient-close"
+              onClick={() => setBoardOpen(false)}
+              type="button"
+            >
+              <X size={24} />
+            </button>
+          </div>
+          {servingEntries.length === 0 ? (
+            <p className="text-xl text-muted-foreground">No patients are being seen right now.</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              {servingEntries.map((entry) => (
+                <li
+                  className="flex flex-col items-center rounded-lg border border-border bg-card p-6 text-center"
+                  key={entry.id}
+                >
+                  <span className="text-sm uppercase tracking-wide text-muted-foreground">
+                    {entry.department}
+                  </span>
+                  <strong className="text-7xl font-semibold tabular-nums">
+                    {String(entry.queue_number).padStart(2, "0")}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          )}
+          <h3 className="text-2xl font-semibold">Next</h3>
+          {upcomingEntries.length === 0 ? (
+            <p className="text-xl text-muted-foreground">The waiting line is empty.</p>
+          ) : (
+            <ul className="grid grid-cols-3 gap-3 md:grid-cols-6">
+              {upcomingEntries.map((entry) => (
+                <li
+                  className="flex flex-col items-center rounded-lg border border-border p-4 text-center"
+                  key={entry.id}
+                >
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                    {entry.department}
+                  </span>
+                  <strong className="text-4xl font-semibold tabular-nums">
+                    {String(entry.queue_number).padStart(2, "0")}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       <section className="appointment-overview">
@@ -540,6 +623,13 @@ function AppointmentsPage() {
             <span className="queue-live-label">
               <span /> Updates live
             </span>
+            <button
+              className="app-button app-button-muted"
+              onClick={() => setBoardOpen(true)}
+              type="button"
+            >
+              <Monitor size={15} /> Reception board
+            </button>
             {canManage && (
               <button
                 className="app-button app-button-primary"

@@ -20,6 +20,9 @@ const UNIQUE_KEYS: Partial<Record<TableName, string[][]>> = {
   patients: [["patient_number"]],
   visits: [["visit_number"], ["billing_reference"]],
   queue_entries: [["queue_date", "department", "queue_number"]],
+  medicine_units: [["code"]],
+  medicine_unit_conversions: [["medicine_id", "unit_id"]],
+  inventory_batches: [["medicine_id", "batch_number"]],
 };
 
 export function clinicDate(date: Date = new Date()): string {
@@ -171,6 +174,49 @@ function insertDefaults(table: TableName, ctx: RuleContext): Row {
       return {
         diagnosis_type: "primary",
         diagnosed_by: userId,
+        created_at: now,
+      };
+    case "prescriptions":
+      return {
+        status: "open",
+        prescribed_by: userId,
+        created_at: now,
+        updated_at: now,
+      };
+    case "prescription_items":
+      return { quantity_dispensed: 0 };
+    case "medicines":
+      return {
+        is_active: true,
+        requires_prescription: false,
+        reorder_level: 0,
+        unit_price: 0,
+        created_at: now,
+        updated_at: now,
+      };
+    case "medicine_units":
+      return { created_at: now };
+    case "inventory_batches":
+      return {
+        quantity_on_hand: 0,
+        received_at: now,
+        received_by: userId,
+      };
+    case "stock_movements":
+      return { performed_by: userId, created_at: now };
+    case "laboratory_requests":
+      return {
+        status: "requested",
+        priority: "normal",
+        requested_by: userId,
+        requested_at: now,
+        updated_at: now,
+      };
+    case "laboratory_results":
+      return {
+        status: "pending_review",
+        is_abnormal: false,
+        recorded_by: userId,
         created_at: now,
       };
     default:
