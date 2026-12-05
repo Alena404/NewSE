@@ -1,0 +1,95 @@
+import type { Database } from "@/integrations/supabase/types";
+import { getCurrentUserId } from "./auth";
+import {
+  applyInsertRules,
+  applyUpdateRules,
+  assertUniqueConstraints,
+  type RuleContext,
+} from "./rules";
+import {
+  LocalDbError,
+  readDatabase,
+  saveDatabase,
+  type LocalDatabase,
+  type Row,
+  type TableChange,
+  type TableName,
+} from "./store";
+
+type AppRole = Database["public"]["Enums"]["app_role"];
+
+// Work inside a transaction is applied to a copy of the database. Nothing is written unless
+// the whole unit of work completes, so a thrown error leaves every table unchanged.
+export class Transaction {
+  private readonly changes: TableChange[] = [];
+
+  constructor(
+    readonly db: LocalDatabase,
+    readonly ctx: RuleContext,
+  ) {}
+
+  get userId(): string | null {
+    return this.ctx.userId;
+  }
+
+  get now(): string {
+    return this.ctx.now;
+  }
+
+  rows(table: TableName): Row[] {
+    return (this.db.tables[table] ??= []);
+  }
+
+  find(table: TableName, predicate: (row: Row) => boolean): Row | undefined {
+    return this.rows(table).find(predicate);
+  }
+
+  filter(table: TableName, predicate: (row: Row) => boolean): Row[] {
+    return this.rows(table).filter(predicate);
+  }
+
+  require(table: TableName, predicate: (row: Row) => boolean, message: string): Row {
+    const row = this.find(table, predicate);
+    if (!row) throw new LocalDbError(message, "P0002");
+    return row;
+  }
+
+  hasAnyRole(roles: AppRole[]): boolean {
+    return this.filter(
+      "user_roles",
+      (row) => row["user_id"] === this.userId && roles.includes(row["role"] as AppRole),
+    ).length > 0;
+  }
+
+  insert(table: TableName, input: Row): Row {
+    const row = applyInsertRules(table, input, this.ctx);
+    assertUniqueConstraints(table, row, this.db, null);
+    this.rows(table).push(row);
+    this.changes.push({ table, eventType: "INSERT" });
+    return row;
+  }
+
+  update(table: TableName, target: Row, values: Row): Row {
+    const after = applyUpdateRules(table, target, { ...target, ...values }, this.ctx);
+    assertUniqueConstraints(table, after, this.db, target);
+    Object.assign(target, after);
+    this.changes.push({ table, eventType: "UPDATE" });
+    return target;
+  }
+
+  commit(): void {
+    if (this.changes.length > 0) saveDatabase(this.db, this.changes);
+  }
+}
+
+export async function runTransaction<T>(work: (tx: Transaction) => T): Promise<T> {
+  const db = await readDatabase();
+  const tx = new Transaction(db, {
+    db,
+    userId: getCurrentUserId(),
+    now: new Date().toISOString(),
+  });
+  const result = work(tx);
+  tx.commit();
+  return result;
+}

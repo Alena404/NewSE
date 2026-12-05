@@ -1,4 +1,5 @@
 import type { Database } from "@/integrations/supabase/types";
+import { createPharmacyCatalogTables } from "./pharmacy-catalog";
 import { createSeedDatabase } from "./seed";
 
 export type TableName = keyof Database["public"]["Tables"];
@@ -64,9 +65,18 @@ async function ensureSeeded(): Promise<void> {
 
 export async function readDatabase(): Promise<LocalDatabase> {
   await ensureSeeded();
-  return JSON.parse(
+  const db = JSON.parse(
     browserStorage().getItem(STORAGE_KEY) ?? "null",
   ) as LocalDatabase;
+  // Browsers seeded before the pharmacy module existed receive its reference catalog once.
+  if (db.tables.medicines === undefined) {
+    Object.assign(
+      db.tables,
+      createPharmacyCatalogTables(new Date().toISOString()),
+    );
+    writeDatabase(db);
+  }
+  return db;
 }
 
 export function saveDatabase(db: LocalDatabase, changes: TableChange[]): void {

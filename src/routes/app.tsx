@@ -4,9 +4,11 @@ import {
   CalendarDays,
   ChevronDown,
   ClipboardPlus,
+  FlaskConical,
   HeartPulse,
   LogOut,
   Menu,
+  Pill,
   Settings,
   Shield,
   Users,
@@ -147,6 +149,14 @@ export function AppLayout() {
     { to: "/app/appointments", label: "Appointments & queue", icon: CalendarDays },
     ...(roles.some((role) => ["super_admin", "medical_director", "doctor", "nurse"].includes(role))
       ? [{ to: "/app/clinical", label: "Clinical records", icon: ClipboardPlus }]
+      : []),
+    ...(roles.some((role) => ["super_admin", "medical_director", "doctor", "lab_technician"].includes(role))
+      ? [{ to: "/app/laboratory", label: "Laboratory", icon: FlaskConical }]
+      : []),
+    ...(roles.some((role) =>
+      ["super_admin", "medical_director", "administrator", "doctor", "pharmacist"].includes(role),
+    )
+      ? [{ to: "/app/pharmacy", label: "Pharmacy & inventory", icon: Pill }]
       : []),
     ...(isSuperAdmin ? [{ to: "/app/users", label: "Staff access", icon: Settings }] : []),
   ];
