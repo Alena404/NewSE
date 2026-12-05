@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChevronDown,
   ClipboardPlus,
+  FileText,
   FlaskConical,
   HeartPulse,
   LogOut,
@@ -157,6 +158,9 @@ export function AppLayout() {
       ["super_admin", "medical_director", "administrator", "doctor", "pharmacist"].includes(role),
     )
       ? [{ to: "/app/pharmacy", label: "Pharmacy & inventory", icon: Pill }]
+      : []),
+    ...(roles.some((role) => ["super_admin", "medical_director", "administrator"].includes(role))
+      ? [{ to: "/app/reports", label: "Reports", icon: FileText }]
       : []),
     ...(isSuperAdmin ? [{ to: "/app/users", label: "Staff access", icon: Settings }] : []),
   ];

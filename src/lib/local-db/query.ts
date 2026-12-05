@@ -1,5 +1,6 @@
 import type { Database } from "@/integrations/supabase/types";
 import { getCurrentUserId } from "./auth";
+import { recordRowAudit, withAuditChange } from "./audit";
 import {
   applyInsertRules,
   applyUpdateRules,
@@ -278,10 +279,11 @@ function run(db: LocalDatabase, state: QueryState, ctx: RuleContext): Outcome {
       assertUniqueConstraints(table, row, db, null);
       rows.push(row);
       inserted.push(row);
+      recordRowAudit(db, table, "INSERT", null, row, ctx.userId, ctx.now);
     }
     return {
       rows: inserted,
-      changes: inserted.map(() => change(table, "INSERT")),
+      changes: withAuditChange(table, inserted.map(() => change(table, "INSERT"))),
       count: null,
     };
   }
@@ -298,19 +300,23 @@ function run(db: LocalDatabase, state: QueryState, ctx: RuleContext): Outcome {
       assertUniqueConstraints(table, after, db, before);
       rows[rows.indexOf(before)] = after;
       updated.push(after);
+      recordRowAudit(db, table, "UPDATE", before, after, ctx.userId, ctx.now);
     }
     return {
       rows: updated,
-      changes: updated.map(() => change(table, "UPDATE")),
+      changes: withAuditChange(table, updated.map(() => change(table, "UPDATE"))),
       count: null,
     };
   }
 
   const removed = rows.filter(matches);
   db.tables[table] = rows.filter((row) => !removed.includes(row));
+  for (const row of removed) {
+    recordRowAudit(db, table, "DELETE", row, null, ctx.userId, ctx.now);
+  }
   return {
     rows: removed,
-    changes: removed.map(() => change(table, "DELETE")),
+    changes: withAuditChange(table, removed.map(() => change(table, "DELETE"))),
     count: null,
   };
 }
