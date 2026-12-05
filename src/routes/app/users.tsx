@@ -17,6 +17,7 @@ import { supabase } from "@/lib/local-db/client";
 import {
   createStaffAccount,
   generateTemporaryPassword,
+  resetStaffPassword,
 } from "@/lib/local-db/staff";
 import { roleLabel, useAppAccess } from "@/routes/app";
 
@@ -24,6 +25,7 @@ type AppRole = Database["public"]["Enums"]["app_role"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Role = Database["public"]["Tables"]["roles"]["Row"];
 type UserRole = Database["public"]["Tables"]["user_roles"]["Row"];
+type AuditRow = Database["public"]["Tables"]["audit_logs"]["Row"];
 
 type NewStaffForm = {
   fullName: string;
@@ -65,20 +67,50 @@ function StaffAccessPage() {
     password: string;
   } | null>(null);
 
+  const [resetRequests, setResetRequests] = useState<AuditRow[]>([]);
+  const [resetCompletions, setResetCompletions] = useState<AuditRow[]>([]);
+  const [issuedReset, setIssuedReset] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
+
   async function loadStaff() {
     setLoading(true);
     setError(null);
-    const [profileResult, roleResult, availableRoleResult] = await Promise.all([
+    const [
+      profileResult,
+      roleResult,
+      availableRoleResult,
+      requestResult,
+      completionResult,
+    ] = await Promise.all([
       supabase
         .from("profiles")
         .select("*")
         .order("created_at", { ascending: false }),
       supabase.from("user_roles").select("*"),
       supabase.from("roles").select("*").order("name"),
+      supabase
+        .from("audit_logs")
+        .select("*")
+        .eq("action", "password_reset_requested")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      supabase
+        .from("audit_logs")
+        .select("*")
+        .eq("action", "password_reset_completed")
+        .order("created_at", { ascending: false })
+        .limit(100),
     ]);
 
     const failure =
-      profileResult.error ?? roleResult.error ?? availableRoleResult.error;
+      profileResult.error ??
+      roleResult.error ??
+      availableRoleResult.error ??
+      requestResult.error ??
+      completionResult.error;
     if (failure) {
       setError(failure.message);
       setLoading(false);
@@ -88,6 +120,8 @@ function StaffAccessPage() {
     setProfiles(profileResult.data ?? []);
     setUserRoles(roleResult.data ?? []);
     setAvailableRoles(availableRoleResult.data ?? []);
+    setResetRequests(requestResult.data ?? []);
+    setResetCompletions(completionResult.data ?? []);
     setLoading(false);
   }
 
@@ -108,6 +142,48 @@ function StaffAccessPage() {
       ].some((value) => value?.toLowerCase().includes(normalized)),
     );
   }, [profiles, search]);
+
+  const pendingResetRequests = useMemo(() => {
+    const latestRequestByUser = new Map<string, AuditRow>();
+    for (const request of resetRequests) {
+      if (request.user_id && !latestRequestByUser.has(request.user_id)) {
+        latestRequestByUser.set(request.user_id, request);
+      }
+    }
+    return [...latestRequestByUser.values()].filter(
+      (request) =>
+        !resetCompletions.some(
+          (completion) =>
+            completion.record_id === request.user_id &&
+            completion.created_at > request.created_at,
+        ),
+    );
+  }, [resetRequests, resetCompletions]);
+
+  async function issueTemporaryPassword(request: AuditRow) {
+    if (!session || !request.user_id) return;
+    setResettingUserId(request.user_id);
+    setError(null);
+    setNotice(null);
+    try {
+      const password = generateTemporaryPassword();
+      const account = await resetStaffPassword({
+        accountId: request.user_id,
+        newPassword: password,
+        actorId: session.user.id,
+      });
+      setIssuedReset({ email: account.email, password });
+      await loadStaff();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "The temporary password could not be issued.",
+      );
+    } finally {
+      setResettingUserId(null);
+    }
+  }
 
   function rolesFor(userId: string) {
     return userRoles.filter((userRole) => userRole.user_id === userId);
@@ -286,6 +362,91 @@ function StaffAccessPage() {
           >
             Dismiss
           </button>
+        </section>
+      )}
+
+      {issuedReset && (
+        <section
+          className="staff-credentials"
+          role="status"
+          aria-labelledby="issued-reset-heading"
+        >
+          <div>
+            <h2 id="issued-reset-heading">Temporary password issued</h2>
+            <p>
+              Share it with the staff member through a secure channel. It is
+              shown only once, and they should change it after signing in.
+            </p>
+          </div>
+          <dl className="staff-credentials-list">
+            <div>
+              <dt>Work email</dt>
+              <dd>{issuedReset.email}</dd>
+            </div>
+            <div>
+              <dt>Temporary password</dt>
+              <dd>{issuedReset.password}</dd>
+            </div>
+          </dl>
+          <button
+            className="app-button app-button-muted"
+            onClick={() => setIssuedReset(null)}
+            type="button"
+          >
+            Dismiss
+          </button>
+        </section>
+      )}
+
+      {pendingResetRequests.length > 0 && (
+        <section className="staff-panel" aria-labelledby="reset-requests-heading">
+          <div className="staff-panel-toolbar">
+            <div>
+              <h2 id="reset-requests-heading">Password reset requests</h2>
+              <p>
+                Staff who chose &quot;Forgot password?&quot; appear here until a
+                temporary password is issued.
+              </p>
+            </div>
+          </div>
+          <div className="staff-list">
+            {pendingResetRequests.map((request) => {
+              const profile = profiles.find((item) => item.id === request.user_id);
+              return (
+                <article className="staff-row" key={request.id}>
+                  <div className="staff-person">
+                    <span className="staff-person-copy">
+                      <strong>{profile?.full_name || "Staff account"}</strong>
+                      <small>{profile?.email || "No email on profile"}</small>
+                      <small>
+                        Requested{" "}
+                        {new Date(request.created_at).toLocaleString("en", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                          timeZone: "Africa/Douala",
+                        })}
+                      </small>
+                    </span>
+                  </div>
+                  <div className="staff-row-actions">
+                    <button
+                      className="app-button app-button-primary"
+                      disabled={resettingUserId !== null || busyKey !== null}
+                      onClick={() => issueTemporaryPassword(request)}
+                      type="button"
+                    >
+                      {resettingUserId === request.user_id ? (
+                        <LoaderCircle className="auth-spinner" size={15} />
+                      ) : (
+                        <KeyRound size={15} />
+                      )}
+                      Issue temporary password
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </section>
       )}
 

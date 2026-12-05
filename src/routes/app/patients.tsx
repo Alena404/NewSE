@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Database } from "@/integrations/supabase/types";
 
+import { PatientCardButton } from "@/components/patients/patient-card-button";
 import { supabase } from "@/lib/local-db/client";
 import { useAppAccess } from "@/routes/app";
 
@@ -678,6 +679,7 @@ function PatientsPage() {
                   {selectedPatient.first_name} {selectedPatient.last_name}
                 </h2>
               </div>
+              <PatientCardButton onError={setError} patient={selectedPatient} />
               <button
                 aria-label="Close patient details"
                 className="patient-close"

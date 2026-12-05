@@ -1,5 +1,6 @@
 import type { Database } from "@/integrations/supabase/types";
 import { createSalt, hashPassword } from "./password";
+import { AUDIT_CHANGE, appendAuditEntry } from "./audit";
 import { LocalDbError, readDatabase, saveDatabase } from "./store";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
@@ -24,6 +25,40 @@ export function generateTemporaryPassword(length = 12): string {
     bytes,
     (byte) => PASSWORD_ALPHABET[byte % PASSWORD_ALPHABET.length],
   ).join("");
+}
+
+export async function resetStaffPassword(input: {
+  accountId: string;
+  newPassword: string;
+  actorId: string;
+}): Promise<{ email: string }> {
+  if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
+    throw new LocalDbError(
+      `The temporary password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+      "validation",
+    );
+  }
+  const passwordSalt = createSalt();
+  const passwordHash = await hashPassword(input.newPassword, passwordSalt);
+
+  const db = await readDatabase();
+  const account = db.accounts.find(
+    (candidate) => candidate.id === input.accountId,
+  );
+  if (!account) {
+    throw new LocalDbError("That staff account no longer exists.", "not_found");
+  }
+  account.passwordSalt = passwordSalt;
+  account.passwordHash = passwordHash;
+  appendAuditEntry(db, {
+    action: "password_reset_completed",
+    tableName: "auth",
+    recordId: account.id,
+    userId: input.actorId,
+    newData: { email: account.email },
+  });
+  saveDatabase(db, [AUDIT_CHANGE]);
+  return { email: account.email };
 }
 
 export async function createStaffAccount(
