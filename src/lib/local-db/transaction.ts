@@ -1,5 +1,6 @@
 import type { Database } from "@/integrations/supabase/types";
 import { getCurrentUserId } from "./auth";
+import { recordRowAudit, withAuditChange } from "./audit";
 import {
   applyInsertRules,
   applyUpdateRules,
@@ -65,15 +66,18 @@ export class Transaction {
     const row = applyInsertRules(table, input, this.ctx);
     assertUniqueConstraints(table, row, this.db, null);
     this.rows(table).push(row);
-    this.changes.push({ table, eventType: "INSERT" });
+    recordRowAudit(this.db, table, "INSERT", null, row, this.userId, this.now);
+    this.changes.push(...withAuditChange(table, [{ table, eventType: "INSERT" }]));
     return row;
   }
 
   update(table: TableName, target: Row, values: Row): Row {
+    const before = { ...target };
     const after = applyUpdateRules(table, target, { ...target, ...values }, this.ctx);
     assertUniqueConstraints(table, after, this.db, target);
     Object.assign(target, after);
-    this.changes.push({ table, eventType: "UPDATE" });
+    recordRowAudit(this.db, table, "UPDATE", before, target, this.userId, this.now);
+    this.changes.push(...withAuditChange(table, [{ table, eventType: "UPDATE" }]));
     return target;
   }
 
